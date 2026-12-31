@@ -22,6 +22,8 @@ td small{display:block;font-size:12px;opacity:.7}
 #m>div{background:#fff;border-radius:6px}#m h3{background:#fff;color:#223;border-bottom:1px solid #9ab}
 #m button,#m .lk button,#m>div>div:last-child button:last-child{background:linear-gradient(#e8eef8,#cdd7e8);color:#334;border:2px solid;border-color:#fff #8591a6 #8591a6 #fff;border-radius:4px}
 #m input{border:1px solid #9ab;border-radius:4px}#m .p{background:#fff}
+#m select{font:inherit;font-size:18px;padding:10px;width:100%;margin:4px 0;border:1px solid #9ab}#m label{display:block;margin:8px}#m .chk input{width:28px;height:28px;vertical-align:middle}#pe{color:#b00}#pv[src=""]{display:none}
+.er{display:flex;align-items:center;gap:6px;border-bottom:1px solid #cdd;padding:4px;text-align:left}.er img,.er i{width:44px;height:44px;object-fit:contain}.er span{flex:1}.er small{display:block;opacity:.7}#m .er button{min-height:44px;margin:0;font-size:14px}
 </style><header></header><main>
 <section><div class="list"><table><thead><tr><th>Nr<th>Nazwa produktu<th>Ilość<th>Cena<th>Wartość</tr></thead><tbody id="tb"></tbody></table></div>
 <div class="row"><input id="in" style="width:55%" placeholder="Kod" inputmode="none"><span>Suma: <b id="sum"></b></span></div>
@@ -45,7 +47,7 @@ const SHOP='kasa6123-9c83639697bbaef1',$=i=>document.getElementById(i),get=(k,d)
 const zl=v=>v.toFixed(2),r2=v=>Math.round(v*100)/100,esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 let P=get('kasaProducts',null)||[...NOWE,...FRUITS];
 const HOT={'Hot Dog':[['Hot dog klasyczny',7.99],['Hot dog XXL',9.99]],'Prosto z Pieca':[['Zapiekanka',9.99],['Pizza kawałek',8.49]],'Na ciepło':[['Panini',11.99],['Burger',12.99]],'Napoje gorące':[['Espresso',5.99],['Kawa latte',9.99],['Herbata',4.99]],'Usługi':[['Torba',.89]]};
-Object.entries(HOT).forEach(([cat,a],i)=>a.forEach(([name,price],j)=>{const code='7'+i+'0'+j;if(!P.some(p=>p.code===code))P.push({code,name,price,cat})}));
+Object.entries(HOT).forEach(([cat,a],i)=>a.forEach(([name,price],j)=>{const code='7'+i+'0'+j;if(!get('k2hot',0)&&!P.some(p=>p.code===code))P.push({code,name,price,cat})}));
 const D={'Mięso':'Pierś z kurczaka:24.99;Podudzia z kurczaka:12.99;Skrzydełka:13.99;Udka z kurczaka:11.99;Filet z indyka:34.99;Schab bez kości:22.99;Karkówka:24.99;Łopatka:18.99;Szynka surowa:21.99;Boczek surowy:25.99;Żeberka:23.99;Mielona wieprzowa:19.99;Mielona wołowa:39.99;Wołowina gulaszowa:44.99;Golonka:16.99;Wątróbka:9.99',
 'Wyroby mięsne':'Kiełbasa śląska:26.99;Kiełbasa podwawelska:25.99;Kiełbasa krakowska:42.99;Kiełbasa jałowcowa:44.99;Kiełbasa biała:24.99;Kiełbasa zwyczajna:22.99;Frankfurterki:29.99;Parówki z szynki:27.99;Kabanosy wieprzowe:49.99;Kabanosy drobiowe:42.99;Pasztet pieczony:28.99;Pasztet drobiowy:24.99;Smalec ze skwarkami:19.99;Kaszanka:14.99;Salceson:18.99;Pasztetowa:17.99',
 'Wędliny i sery':'Szynka gotowana:39.99;Szynka wędzona:44.99;Polędwica sopocka:49.99;Schab pieczony:46.99;Baleron:38.99;Boczek wędzony:34.99;Salami:54.99;Filet z indyka wędzony:45.99;Szynka drobiowa:29.99;Ser gouda:32.99;Ser edamski:31.99;Ser ementaler:44.99;Ser salami:33.99;Mozzarella blok:34.99;Ser wędzony:39.99;Twaróg:18.99;Ser pleśniowy:59.99',
@@ -54,9 +56,9 @@ const OLD='1001:Chleb:4.5,1002:Mleko 1 l:3.99,1003:Masło:7.49,1004:Jabłka:5.2,
 if(!get('k2all',0)){const all=[...NOWE,...FRUITS,...OLD.split(',').map(x=>{const[code,name,price]=x.split(':');return{code,name,price:+price,dep:code==='1005'||code==='1007',cat:'Inne'}})];
 let n=8000;Object.entries(D).forEach(([cat,t])=>t.split(';').forEach(x=>{const[name,price]=x.split(':');all.push({code:String(n++),name,price:+price,cat,kg:true})}));
 all.forEach(a=>{const p=P.find(x=>x.code===a.code);if(!p)P.push(a);else if(a.dep)p.dep=true});put('k2all',1)}
-const saveP=()=>put('kasaProducts',P);saveP();
+put('k2hot',1);const saveP=()=>put('kasaProducts',P);saveP();
 let unlock=false,cart=[],sel=-1,mult=1,grams=0,client=null,pay=false;
-const total=()=>r2(cart.reduce((s,i)=>s+r2(i.price*i.qty),0)),say=t=>(/Błęd|Nieznan|Nie ma|Nie znalez|Brak|Za mała|Złe|wykorzystany/.test(t)&&(beep(330,.25),beep(262,.35,.2,.14)),$('st').textContent=t,t);
+const val=i=>{const q=i.kg?0:i.qty,free={'1+1':Math.floor(q/2),'2+2':Math.floor(q/4)*2,'50%':Math.floor(q/2)/2}[i.deal]||0;return r2(i.price*(i.qty-free))},total=()=>r2(cart.reduce((s,i)=>s+val(i),0)),say=t=>(/Błęd|Nieznan|Nie ma|Nie znalez|Brak|Za mała|Złe|wykorzystany/.test(t)&&(beep(330,.25),beep(262,.35,.2,.14)),$('st').textContent=t,t);
 function beep(f=660,d=.15,v=.2,t=0){try{const a=window.ac||(window.ac=new AudioContext());a.resume();const o=a.createOscillator(),g=a.createGain(),n=a.currentTime+t;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.012);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(a.destination);o.start(n);o.stop(n+d)}catch(e){}}
 const chime=(...f)=>f.forEach((x,i)=>beep(x,.35,.18,i*.09));
 document.addEventListener('click',e=>e.target.closest('button')&&beep(520,.07,.07),true);
@@ -68,15 +70,15 @@ const guard=f=>form('Wymagane hasło',['Hasło'],p=>p===String(localStorage.getI
 const take=()=>{const v=$('in').value.trim();$('in').value='';return v};
 function add(p){cart=cart.filter(i=>!i.pts);const q=mult;mult=1;
  if(p.cat==='Owoce'||p.cat==='Warzywa'||p.cat==='Egzotyczne'||p.cat==='Jabłka'||p.cat==='Gruszki'||p.cat==='Cytrusy'||p.kg){const g=grams||200+Math.floor(Math.random()*1300);grams=0;cart.push({code:p.code,name:p.name,price:p.price,qty:g/1000,kg:true})}
- else{cart.push({code:p.code,name:p.name,price:p.price,qty:q});if(p.dep)cart.push({code:'KAU',name:'Kaucja',price:.5,qty:q})}
+ else{cart.push({code:p.code,name:p.name,price:p.price,qty:q,deal:p.deal});if(p.dep)cart.push({code:'KAU',name:'Kaucja',price:.5,qty:q})}
  sel=cart.length-1;chime(784,1047);say('Dodano: '+p.name);render()}
 function scan(c){c=c.trim();if(!c)return'';
  if($('cash'))return'';
- const inp=$('m').style.display==='flex'&&$('m').querySelector('input');if(inp){inp.value=c;return'Wpisano: '+c}
+ const inp=$('m').style.display==='flex'&&($('pb')||$('m').querySelector('input'));if(inp){inp.value=c;return'Wpisano: '+c}
  if(c.startsWith('PK')){const v=get('k2bony',{})[c.slice(1)];if(!v)return say('Bon wykorzystany lub nieznany');if(cart.some(i=>i.v===c.slice(1)))return say('Bon już dodany');cart.push({code:'BON',name:'Bon kaucyjny',price:-v,qty:1,v:c.slice(1)});render();return say('Dodano bon '+zl(v))}
  if(/^P\d/.test(c)){returns(c.slice(1));return'Zwrot'}
  const p=P.find(x=>x.code===c||x.barcode===c);if(!p)return say('Nieznany kod: '+c);if(pay)back();if(unlock){if(!p.dep)return say(p.name+': brak zwrotu opakowania');unlock=false;cart.push({code:'ZW',name:'Zwrot opakowania: '+p.name,price:-.5,qty:mult});mult=1;sel=cart.length-1;render();chime(784,1047);return say('Zwrot przyjęty')}add(p);return'Dodano: '+p.name}
-function render(){$('tb').innerHTML=cart.map((i,n)=>`<tr class="${n===sel?'on':''}" data-n="${n}"><td>${n+1}<td>${esc(i.name)}${/^\d+$/.test(i.code)?`<small>PLU ${i.code}</small>`:''}<td>${i.kg?i.qty.toFixed(3)+' kg':i.qty}<td>${zl(i.price)}<td>${zl(i.price*i.qty)}`).join('');$('sum').textContent=$('left').textContent=zl(total());$('lab').textContent=total()<0?'Do bonu:':'Pozostało:'}
+function render(){$('tb').innerHTML=cart.map((i,n)=>`<tr class="${n===sel?'on':''}" data-n="${n}"><td>${n+1}<td>${esc(i.name)}${/^\d+$/.test(i.code)?`<small>PLU ${i.code}</small>`:''}<td>${i.kg?i.qty.toFixed(3)+' kg':i.qty}<td>${zl(i.price)}<td>${zl(val(i))}`).join('');$('sum').textContent=$('left').textContent=zl(total());$('lab').textContent=total()<0?'Do bonu:':'Pozostało:'}
 $('tb').onclick=e=>{const r=e.target.closest('tr');if(r){sel=+r.dataset.n;render()}};
 function btns(a){$('side').innerHTML='';$('side').classList.toggle('x',a.length>12);a.forEach(([t,f,w])=>{const b=document.createElement('button');b.textContent=t;b.disabled=!f;b.onclick=f;if(w)b.className='wide';$('side').append(b)})}
 function back(){pay=false;const line=()=>cart[sel]||say('Zaznacz pozycję');
@@ -101,14 +103,27 @@ function fresh(){box('<h3>Świeża żywność</h3>',['Pieczywo','Owoce','Warzywa
 function points(){if(!client)return close(),say('Najpierw wybierz Kartę Klienta (przy płatności)');const have=get('k2pts',{})[client]||0;
 box(`<h3>Punkty: ${have}</h3>`,Object.entries({10:5,25:10,50:25,100:50,150:75,200:100}).filter(([t])=>have>=t).map(([t,pc])=>[t==200?'200 pkt: do 300 zł gratis':`${t} pkt: -${pc}%`,()=>{cart=cart.filter(i=>!i.pts);const v=t==200?Math.min(total(),300):r2(total()*pc/100);if(v>0)cart.push({code:'RAB',name:'Rabat za punkty',price:-v,qty:1,pts:+t,who:client});close();render()}]))}
 function qr(f){box('<h3>Zeskanuj</h3><div id="q"></div>');new QRCode($('q'),{text:new URL(f+'.html?k='+SHOP,location.href).href,width:240,height:240})}
-function editor(){form('Dodaj / edytuj produkt',['Kod','Nazwa','Cena','Kod kreskowy','Kaucja? (tak/nie)'],(code,name,price,barcode,d)=>{if(!code)return;let p=P.find(x=>x.code===code);if(!p){if(!name||!(+price>=0))return say('Podaj nazwę i cenę');P.push(p={code,cat:'Inne'})}if(name)p.name=name;if(price!=='')p.price=+price;if(barcode)p.barcode=barcode;if(d)p.dep=d.toLowerCase()==='tak';saveP();box('<h3>Zdjęcie produktu</h3><input type="file" accept="image/*" id="ph">');$('ph').onchange=e=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),k=200/Math.max(i.width,i.height);c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);p.photo=c.toDataURL('image/jpeg',.8);saveP();close()};i.src=URL.createObjectURL(e.target.files[0])}})}
+const CATS=['Inne','Owoce','Jabłka','Gruszki','Cytrusy','Egzotyczne','Warzywa','Pieczywo','Mięso','Wyroby mięsne','Wędliny i sery','Sałatki','Hot Dog','Prosto z Pieca','Na ciepło','Napoje gorące','Usługi'];
+function editor(){box('<h3>Produkty</h3><input id="es" placeholder="Szukaj po nazwie lub PLU"><div id="el"></div>',[['+ Dodaj produkt',()=>product()]]);$('es').oninput=list;list()}
+function list(){const t=$('es').value.toLowerCase(),el=$('el');el.innerHTML='';P.filter(p=>(p.name+' '+p.code+' '+(p.barcode||'')).toLowerCase().includes(t)).slice(0,50).forEach(p=>{const d=document.createElement('div');d.className='er';d.innerHTML=`${p.photo?`<img src="${p.photo}" alt="">`:'<i></i>'}<span>${esc(p.name)}<small>PLU ${esc(p.code)} · ${zl(p.price)} zł</small></span>`;
+[['Zwrot opak.: '+(p.dep?'TAK':'NIE'),()=>{p.dep=!p.dep;saveP();list()}],['Edytuj',()=>product(p)],['Usuń',()=>box(`<h3>Usunąć ${esc(p.name)}?</h3>`,[['Tak, usuń',()=>{P=P.filter(x=>x!==p);saveP();editor()}]])]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;d.append(b)});el.append(d)})}
+function product(p){const o=p||{};let photo=o.photo||'';
+box(`<h3>${p?'Edytuj produkt, PLU '+esc(o.code):'Dodaj produkt'}</h3><input id="pc" placeholder="Kod PLU" inputmode="numeric" value="${esc(o.code||'')}" ${p?'disabled':''}><input id="pn" placeholder="Nazwa produktu" value="${esc(o.name||'')}"><input id="pp" type="number" step=".01" placeholder="Cena zł" value="${o.price??''}">
+<select id="pk">${[...new Set([...CATS,o.cat||'Inne'])].map(c=>`<option ${c===(o.cat||'Inne')?'selected':''}>${esc(c)}</option>`).join('')}</select>
+<select id="pd">${[['','Bez promocji'],['1+1','1+1'],['2+2','2+2'],['50%','Drugi 50% taniej']].map(([v,n])=>`<option value="${v}" ${v===(o.deal||'')?'selected':''}>${n}</option>`).join('')}</select>
+<input id="pb" placeholder="Kod kreskowy (można zeskanować telefonem)" value="${esc(o.barcode||'')}"><label>Zdjęcie z galerii <input type="file" accept="image/*" id="ph"></label><img id="pv" src="${photo}" alt="" height="90">
+<label class="chk"><input type="checkbox" id="pz" ${o.dep?'checked':''}> Zwrot opakowania (kaucja 50 gr)</label><b id="pe"></b>`,[['Zapisz',()=>{const code=$('pc').value.trim(),name=$('pn').value.trim(),price=+$('pp').value,barcode=$('pb').value.trim(),cat=$('pk').value;
+if(!code||!name||$('pp').value===''||!(price>=0))return $('pe').textContent='Uzupełnij PLU, nazwę i cenę.';
+if(P.some(x=>x!==p&&(x.code===code||x.barcode===code||barcode&&(x.code===barcode||x.barcode===barcode))))return $('pe').textContent='Taki kod już istnieje.';
+const n=p||{code};const kg=p&&cat===o.cat?o.kg:CATS.slice(1,11).concat('Sałatki').includes(cat)&&cat!=='Pieczywo';Object.assign(n,{name,price,barcode,cat,kg,photo,deal:$('pd').value,dep:$('pz').checked});if(!p)P.push(n);saveP();editor()}],['‹ Wróć do listy',editor]]);
+$('ph').onchange=e=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),k=200/Math.max(i.width,i.height);c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);photo=$('pv').src=c.toDataURL('image/jpeg',.8)};i.src=URL.createObjectURL(e.target.files[0])}}
 function suma(){if(!cart.length)return say('Brak produktów');if(total()<=0)return finish('BON / ZWROT OPAKOWAŃ',true);pay=true;
  btns([['Promocje'],['Zawieś',()=>{back();$('side').children[3].click()}],
  ['Wpłata Na Kartę',()=>form('Doładuj kartę podarunkową',['Kod karty','Kwota'],(c,a)=>{if(!c||!(+a>0))return;cart.push({code:'DOŁ',name:'Doładowanie '+c,price:+a,qty:1,top:c});render()})],['Dodatkowe Funkcje',extra],
  ['Karta Klienta',()=>form('Karta klienta',['Numer telefonu'],t=>{if(/^\d{9}$/.test(t)){client=t;say('Klient '+t+', punkty: '+(get('k2pts',{})[t]||0))}else say('Podaj 9 cyfr')}),1],
  ['Płatność online'],['Bony płatnicze',()=>form('Karta podarunkowa / bon',['Kod'],c=>{const g=get('k2gift',{});if(c.startsWith('PK'))return scan(c);if(!(g[c]>0))return say('Brak środków');if(cart.some(i=>i.gc===c))return;const a=Math.min(g[c],total());cart.push({code:'GC',name:'Karta podarunkowa',price:-a,qty:1,gc:c});render();if(total()<=0)finish('KARTA PODARUNKOWA')})],
  ['Gotówka',()=>{const v=take().replace(',','.'),a=v?+v:total();if(!(a>=total()))return say('Za mała kwota');finish(`GOTÓWKA ${zl(a)}\nRESZTA ${zl(a-total())}`)}],['Karta/Blik',()=>finish('KARTA/BLIK '+zl(total()))],['‹ Cofnij',back,1]])}
-function finish(how,voucher){const t=total(),no=Date.now().toString().slice(-8),r={id:+no,no,code:no,date:new Date().toLocaleString('pl-PL'),total:Math.max(t,0),pay:how,disc:0,items:cart.map(i=>({...i,sum:r2(i.price*i.qty)}))};
+function finish(how,voucher){const t=total(),no=Date.now().toString().slice(-8),r={id:+no,no,code:no,date:new Date().toLocaleString('pl-PL'),total:Math.max(t,0),pay:how,disc:0,items:cart.map(i=>({...i,sum:val(i)}))};
  const b=get('k2bony',{}),g=get('k2gift',{});cart.forEach(i=>{if(i.pts){const p=get('k2pts',{});p[i.who]-=i.pts;put('k2pts',p)}if(i.v)delete b[i.v];if(i.top)g[i.top]=r2((g[i.top]||0)+i.price);if(i.gc)g[i.gc]=r2(g[i.gc]+i.price)});
  if(t<0){r.code='K'+no;r.total=-t;r.pay=`BON KAUCYJNY ${zl(-t)} PLN\nPokaż kod przy następnych zakupach`;b[r.code]=-t}
  put('k2bony',b);put('k2gift',g);put('k2rec',[...get('k2rec',[]),r].slice(-200));
