@@ -57,31 +57,32 @@ if(!get('k2all',0)){const all=[...NOWE,...FRUITS,...OLD.split(',').map(x=>{const
 let n=8000;Object.entries(D).forEach(([cat,t])=>t.split(';').forEach(x=>{const[name,price]=x.split(':');all.push({code:String(n++),name,price:+price,cat,kg:true})}));
 all.forEach(a=>{const p=P.find(x=>x.code===a.code);if(!p)P.push(a);else if(a.dep)p.dep=true});put('k2all',1)}
 put('k2hot',1);const saveP=()=>put('kasaProducts',P);saveP();
-let unlock=false,cart=[],sel=-1,mult=1,grams=0,client=null,pay=false;
+let paid=[],unlock=false,cart=[],sel=-1,mult=1,grams=0,client=null,pay=false;
 const val=i=>{const q=i.kg?0:i.qty,free={'1+1':Math.floor(q/2),'2+2':Math.floor(q/4)*2,'50%':Math.floor(q/2)/2}[i.deal]||0;return r2(i.price*(i.qty-free))},total=()=>r2(cart.reduce((s,i)=>s+val(i),0)),say=t=>(/Błęd|Nieznan|Nie ma|Nie znalez|Brak|Za mała|Złe|wykorzystany/.test(t)&&(beep(330,.25),beep(262,.35,.2,.14)),$('st').textContent=t,t);
-function beep(f=660,d=.15,v=.2,t=0){try{const a=window.ac||(window.ac=new AudioContext());a.resume();const o=a.createOscillator(),g=a.createGain(),n=a.currentTime+t;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.012);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(a.destination);o.start(n);o.stop(n+d)}catch(e){}}
+function beep(f=660,d=.15,v=.2,t=0){if(get('k2mute',0))return;try{const a=window.ac||(window.ac=new AudioContext());a.resume();const o=a.createOscillator(),g=a.createGain(),n=a.currentTime+t;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.012);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(a.destination);o.start(n);o.stop(n+d)}catch(e){}}
 const chime=(...f)=>f.forEach((x,i)=>beep(x,.35,.18,i*.09));
 document.addEventListener('click',e=>e.target.closest('button')&&beep(520,.07,.07),true);
 const close=()=>{$('m').style.display='none';$('m').firstChild.innerHTML=''};
 function box(h,btns=[]){const d=$('m').firstChild;d.innerHTML=h+'<div></div>';[...btns,['Zamknij',close]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;d.lastChild.append(b)});$('m').style.display='flex'}
-const form=(title,fields,ok)=>(box(`<h3>${title}</h3>`+fields.map((f,i)=>`<input id="f${i}" placeholder="${f}" ${/Hasło/.test(f)?'type="password"':''}>`).join(''),[['OK',()=>{const v=fields.map((_,i)=>$('f'+i).value.trim());close();ok(...v)}]]),fields.forEach((f,i)=>/Hasło/.test(f)&&keys($('f'+i))));
+const form=(title,fields,ok)=>(box(`<h3>${title}</h3>`+fields.map((f,i)=>`<input id="f${i}" placeholder="${f}" ${/Hasło/.test(f)?'type="password"':''}>`).join(''),[['OK',()=>{const v=fields.map((_,i)=>$('f'+i).value.trim());close();ok(...v)}]]),fields.forEach((f,i)=>/Hasło|Numer/.test(f)&&keys($('f'+i))));
 function keys(i){const k=document.createElement('div');k.className='lk';i.inputMode='none';['1','2','3','4','5','6','7','8','9','C','0','←'].forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{i.value=t==='C'?'':t==='←'?i.value.slice(0,-1):i.value+t};k.append(b)});i.after(k)}
 const guard=f=>form('Wymagane hasło',['Hasło'],p=>p===String(localStorage.getItem('kasaPass')||'1234')?f():say('Błędne hasło'));
 const take=()=>{const v=$('in').value.trim();$('in').value='';return v};
-function add(p){cart=cart.filter(i=>!i.pts);const q=mult;mult=1;
+const due=()=>r2(total()-paid.reduce((n,x)=>n+x.a,0));
+function add(p){if(paid.length)return say('Brak możliwości dodania: dokończ płatność albo Cofnij');cart=cart.filter(i=>!i.pts);const q=mult;mult=1;
  if(p.cat==='Owoce'||p.cat==='Warzywa'||p.cat==='Egzotyczne'||p.cat==='Jabłka'||p.cat==='Gruszki'||p.cat==='Cytrusy'||p.kg){const g=grams||200+Math.floor(Math.random()*1300);grams=0;cart.push({code:p.code,name:p.name,price:p.price,qty:g/1000,kg:true})}
  else{cart.push({code:p.code,name:p.name,price:p.price,qty:q,deal:p.deal});if(p.dep)cart.push({code:'KAU',name:'Kaucja',price:.5,qty:q})}
  sel=cart.length-1;chime(784,1047);say('Dodano: '+p.name);render()}
 function scan(c){c=c.trim();if(!c)return'';
- if($('cash'))return'';
+ if($('cash')){if(c===localStorage.getItem('kasaLoginCode')){close();return'Kasa odblokowana'}return''}
  const inp=$('m').style.display==='flex'&&($('pb')||$('m').querySelector('input'));if(inp){inp.value=c;return'Wpisano: '+c}
  if(c.startsWith('PK')){const v=get('k2bony',{})[c.slice(1)];if(!v)return say('Bon wykorzystany lub nieznany');if(cart.some(i=>i.v===c.slice(1)))return say('Bon już dodany');cart.push({code:'BON',name:'Bon kaucyjny',price:-v,qty:1,v:c.slice(1)});render();return say('Dodano bon '+zl(v))}
  if(/^P\d/.test(c)){returns(c.slice(1));return'Zwrot'}
- const p=P.find(x=>x.code===c||x.barcode===c);if(!p)return say('Nieznany kod: '+c);if(pay)back();if(unlock){if(!p.dep)return say(p.name+': brak zwrotu opakowania');unlock=false;cart.push({code:'ZW',name:'Zwrot opakowania: '+p.name,price:-.5,qty:mult});mult=1;sel=cart.length-1;render();chime(784,1047);return say('Zwrot przyjęty')}add(p);return'Dodano: '+p.name}
-function render(){$('tb').innerHTML=cart.map((i,n)=>`<tr class="${n===sel?'on':''}" data-n="${n}"><td>${n+1}<td>${esc(i.name)}${/^\d+$/.test(i.code)?`<small>PLU ${i.code}</small>`:''}<td>${i.kg?i.qty.toFixed(3)+' kg':i.qty}<td>${zl(i.price)}<td>${zl(val(i))}`).join('');$('sum').textContent=$('left').textContent=zl(total());$('lab').textContent=total()<0?'Do bonu:':'Pozostało:'}
+ const p=P.find(x=>x.code===c||x.barcode===c);if(!p)return say('Nieznany kod: '+c);if(paid.length)return say('Brak możliwości dodania: dokończ płatność albo Cofnij');if(pay)back();if(unlock){if(!p.dep)return say(p.name+': brak zwrotu opakowania');unlock=false;cart.push({code:'ZW',name:'Zwrot opakowania: '+p.name,price:-.5,qty:mult});mult=1;sel=cart.length-1;render();chime(784,1047);return say('Zwrot przyjęty')}add(p);return'Dodano: '+p.name}
+function render(){$('tb').innerHTML=cart.map((i,n)=>`<tr class="${n===sel?'on':''}" data-n="${n}"><td>${n+1}<td>${esc(i.name)}${/^\d+$/.test(i.code)?`<small>PLU ${i.code}</small>`:''}<td>${i.kg?i.qty.toFixed(3)+' kg':i.qty}<td>${zl(i.price)}<td>${zl(val(i))}`).join('');$('sum').textContent=zl(total());$('left').textContent=zl(due());$('lab').textContent=total()<0?'Do bonu:':'Pozostało:'}
 $('tb').onclick=e=>{const r=e.target.closest('tr');if(r){sel=+r.dataset.n;render()}};
 function btns(a){$('side').innerHTML='';$('side').classList.toggle('x',a.length>12);a.forEach(([t,f,w])=>{const b=document.createElement('button');b.textContent=t;b.disabled=!f;b.onclick=f;if(w)b.className='wide';$('side').append(b)})}
-function back(){pay=false;const line=()=>cart[sel]||say('Zaznacz pozycję');
+function back(){pay=false;paid=[];render();const line=()=>cart[sel]||say('Zaznacz pozycję');
  btns([['Ilość Produktu',()=>{const n=parseInt(take());if(n>0){mult=n;say('Ilość '+n+' × — zeskanuj produkt')}else if(line()&&!cart[sel].kg)form('Nowa ilość',['Sztuk'],v=>{if(+v>0){cart[sel].qty=+v;render()}})}],
  ['Rabat / Zmiana Ceny',()=>cart[sel]&&guard(()=>form('Rabat lub cena',['Nowa cena','albo rabat %'],(c,r)=>{const i=cart[sel];if(c!==''&&+c>=0)i.price=+c;else if(r>0&&r<=100)i.price=r2(i.price*(1-r/100));render()}))],
  ['Powtórz Produkt',()=>{if(cart[sel]){cart.push({...cart[sel]});sel=cart.length-1;render()}}],
@@ -97,8 +98,22 @@ const tiles=[...Object.keys(HOT).slice(0,4)];
 $('tiles').innerHTML=['Usługi',...tiles,'Pozostałe'].map((c,i)=>`<button class="${i%5?'':'arr'}">${c}</button>`).join('');
 [...$('tiles').children].forEach(b=>b.onclick=()=>{const c=b.textContent;grid(c,P.filter(p=>c==='Pozostałe'?!HOT[p.cat]:p.cat===c))});
 function extra(){pay=true;btns([['Anuluj transakcję',()=>box('<h3>Anulować całą transakcję?</h3>',[['Tak, anuluj',()=>{cart=[];client=null;unlock=false;mult=1;grams=0;sel=-1;close();back();render();say('Transakcja anulowana')}]])],
-['Świeża żywność',fresh],['Rabat za punkty',points],['Historia paragonów',()=>box('<h3>Ostatnie paragony</h3>',get('k2rec',[]).slice(-15).reverse().map(x=>[`${x.no} · ${zl(x.total)} zł`,()=>returns(x.no)]))],
-['Zmień hasło',()=>guard(()=>form('Nowe hasło (4–12 cyfr)',['Hasło'],v=>{if(/^\d{4,12}$/.test(v)){localStorage.setItem('kasaPass',v);say('Hasło zmienione')}else say('Złe hasło')}))],['Ciepłe napoje',()=>grid('Napoje gorące',P.filter(p=>p.cat==='Napoje gorące'))],['Ciepłe jedzenie',()=>grid('Ciepłe jedzenie',P.filter(p=>['Hot Dog','Prosto z Pieca','Na ciepło'].includes(p.cat)))],['Zwroty',()=>form('Zwrot',['Numer paragonu'],returns)],['Produkty',()=>guard(editor)],['Drukuj ostatni',()=>{const r=get('k2rec',[]).at(-1);if(r)prSend({...r,id:Date.now(),copy:true});close()}],['Skaner w telefonie (QR)',()=>qr('skaner')],['Drukarka (QR)',()=>qr('drukarka')],['Wyloguj',login],['‹ Cofnij',back,1]])}
+['Świeża żywność',fresh],['Top 10',top10],['Karty',cards],['Ustawienia',settings],['Rabat za punkty',points],['Historia paragonów',()=>box('<h3>Ostatnie paragony</h3>',get('k2rec',[]).slice(-15).reverse().map(x=>[`${x.no} · ${zl(x.total)} zł`,()=>returns(x.no)]))],
+['Ciepłe napoje',()=>grid('Napoje gorące',P.filter(p=>p.cat==='Napoje gorące'))],['Ciepłe jedzenie',()=>grid('Ciepłe jedzenie',P.filter(p=>['Hot Dog','Prosto z Pieca','Na ciepło'].includes(p.cat)))],['Zwroty',()=>form('Zwrot',['Numer paragonu'],returns)],['Produkty',()=>guard(editor)],['Drukuj ostatni',()=>{const r=get('k2rec',[]).at(-1);if(r)prSend({...r,id:Date.now(),copy:true});close()}],['Wyloguj',login],['‹ Cofnij',back,1]])}
+function top10(){const n={};get('k2rec',[]).forEach(x=>x.items.forEach(i=>n[i.code]=(n[i.code]||0)+(i.kg?1:i.qty)));const l=Object.keys(n).sort((a,b)=>n[b]-n[a]).map(c=>P.find(p=>p.code===c)).filter(Boolean).slice(0,10);grid(l.length?'Top 10':'Top 10: brak sprzedaży',l)}
+function cards(){const G=()=>get('k2gift',{}),num=v=>r2(+String(v).replace(',','.'));box('<h3>Karty</h3>',[
+['Saldo i wydruk karty',()=>form('Karta podarunkowa',['Kod karty'],c=>{const v=G()[c];if(v===undefined)return say('Nie ma takiej karty');box(`<h3>Saldo: ${zl(v)} zł</h3>`,[['Drukuj kartę',()=>{prSend({id:Date.now(),giftOnly:true,cards:[{code:c,balance:v}]});close()}]])})],
+['Połącz karty',()=>form('Połącz karty',['Z karty','Na kartę'],(a,b)=>{const g=G();if(a===b||!(a in g)||!(b in g))return say('Brak takiej karty');g[b]=r2(g[a]+g[b]);delete g[a];put('k2gift',g);say('Karty połączone, saldo '+zl(g[b]))})],
+['Rozdziel kartę',()=>form('Rozdziel kartę',['Kod karty','Nowy kod','Kwota na nową'],(a,b,v)=>{const g=G(),k=num(v);if(!b||b in g||!(k>0&&k<=g[a]))return say('Błędne dane');g[a]=r2(g[a]-k);g[b]=k;put('k2gift',g);say('Karta rozdzielona')})],
+['Klienci i punkty',()=>guard(clients)]])}
+function clients(){const p=get('k2pts',{});box('<h3>Klienci (dotknij, aby usunąć)</h3>',Object.entries(p).map(([t,v])=>[`${t}: ${v} pkt`,()=>box(`<h3>Usunąć ${esc(t)}?</h3>`,[['Tak, usuń',()=>{delete p[t];put('k2pts',p);clients()}]])]))}
+function settings(){guard(()=>box('<h3>Ustawienia</h3>',[
+['Zmień hasło',()=>form('Nowe hasło (4–12 cyfr)',['Hasło'],v=>{if(/^\d{4,12}$/.test(v)){localStorage.setItem('kasaPass',v);say('Hasło zmienione')}else say('Złe hasło')})],
+['Kod do logowania',()=>form('Zeskanuj lub wpisz kod (puste usuwa)',['Kod'],v=>{localStorage.setItem('kasaLoginCode',v);say(v?'Zapisano kod':'Kod usunięty')})],
+['Dźwięk: '+(get('k2mute',0)?'wyłączony':'włączony'),()=>{put('k2mute',get('k2mute',0)?0:1);close();settings()}],
+['Pobierz kopię',()=>{const d={};Object.keys(localStorage).filter(k=>/^(kasa|k2)/.test(k)).forEach(k=>d[k]=localStorage.getItem(k));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='kopia-kasy.json';a.click()}],
+['Wczytaj kopię',()=>{const f=document.createElement('input');f.type='file';f.accept='.json';f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(!d.kasaProducts)throw 0;box('<h3>Zastąpić obecne dane kopią?</h3>',[['Tak',()=>{Object.entries(d).forEach(([k,v])=>/^(kasa|k2)/.test(k)&&localStorage.setItem(k,v));location.reload()}]])}catch(e){say('Błędny plik kopii')}};f.click()}],
+['Skaner w telefonie (QR)',()=>qr('skaner')],['Drukarka (QR)',()=>qr('drukarka')]]))}
 function fresh(){box('<h3>Świeża żywność</h3>',['Pieczywo','Owoce','Warzywa','Mięso','Wyroby mięsne','Wędliny i sery','Sałatki'].map(c=>[c,()=>grid(c,P.filter(p=>c==='Owoce'?['Owoce','Jabłka','Gruszki','Cytrusy','Egzotyczne'].includes(p.cat):p.cat===c))]))}
 function points(){if(!client)return close(),say('Najpierw wybierz Kartę Klienta (przy płatności)');const have=get('k2pts',{})[client]||0;
 box(`<h3>Punkty: ${have}</h3>`,Object.entries({10:5,25:10,50:25,100:50,150:75,200:100}).filter(([t])=>have>=t).map(([t,pc])=>[t==200?'200 pkt: do 300 zł gratis':`${t} pkt: -${pc}%`,()=>{cart=cart.filter(i=>!i.pts);const v=t==200?Math.min(total(),300):r2(total()*pc/100);if(v>0)cart.push({code:'RAB',name:'Rabat za punkty',price:-v,qty:1,pts:+t,who:client});close();render()}]))}
@@ -121,16 +136,19 @@ function suma(){if(!cart.length)return say('Brak produktów');if(total()<=0)retu
  btns([['Promocje'],['Zawieś',()=>{back();$('side').children[3].click()}],
  ['Wpłata Na Kartę',()=>form('Doładuj kartę podarunkową',['Kod karty','Kwota'],(c,a)=>{if(!c||!(+a>0))return;cart.push({code:'DOŁ',name:'Doładowanie '+c,price:+a,qty:1,top:c});render()})],['Dodatkowe Funkcje',extra],
  ['Karta Klienta',()=>form('Karta klienta',['Numer telefonu'],t=>{if(/^\d{9}$/.test(t)){client=t;say('Klient '+t+', punkty: '+(get('k2pts',{})[t]||0))}else say('Podaj 9 cyfr')}),1],
- ['Płatność online'],['Bony płatnicze',()=>form('Karta podarunkowa / bon',['Kod'],c=>{const g=get('k2gift',{});if(c.startsWith('PK'))return scan(c);if(!(g[c]>0))return say('Brak środków');if(cart.some(i=>i.gc===c))return;const a=Math.min(g[c],total());cart.push({code:'GC',name:'Karta podarunkowa',price:-a,qty:1,gc:c});render();if(total()<=0)finish('KARTA PODARUNKOWA')})],
- ['Gotówka',()=>{const v=take().replace(',','.'),a=v?+v:total();if(!(a>=total()))return say('Za mała kwota');finish(`GOTÓWKA ${zl(a)}\nRESZTA ${zl(a-total())}`)}],['Karta/Blik',()=>finish('KARTA/BLIK '+zl(total()))],['‹ Cofnij',back,1]])}
+ ['Płatność online'],['Bony płatnicze',()=>{const want=take().replace(',','.');form('Karta podarunkowa / bon: numer',['Kod'],c=>{if(c.startsWith('PK'))return scan(c);const g=get('k2gift',{}),left=r2((g[c]||0)-paid.filter(x=>x.gc===c).reduce((n,x)=>n+x.a,0));if(!(left>0))return say('Brak środków na karcie');const a=Math.min(want?r2(+want):due(),due(),left);if(!(a>0))return say('Błędna kwota');paid.push({t:'KARTA PODARUNKOWA',a,got:a,gc:c});settle()})}],
+ ['Gotówka',()=>tender('GOTÓWKA')],['Karta/Blik',()=>tender('KARTA/BLIK')],['‹ Cofnij',back,1]])}
+function tender(t){const d=due(),v=take().replace(',','.'),got=v?r2(+v):d;if(d<=0)return settle();if(!(got>0))return say('Błędna kwota');if(t!=='GOTÓWKA'&&got>d)return say('Za duża kwota na kartę');paid.push({t,a:Math.min(got,d),got});settle()}
+function settle(){render();if(due()>0)return say(`Pozostało ${zl(due())} zł: gotówka czy karta?`);const change=r2(paid.reduce((n,x)=>n+x.got-x.a,0));finish(paid.map(x=>`${x.t} ${zl(x.got)}`).join('\n')+(change>0?`\nRESZTA ${zl(change)}`:''))}
 function finish(how,voucher){const t=total(),no=Date.now().toString().slice(-8),r={id:+no,no,code:no,date:new Date().toLocaleString('pl-PL'),total:Math.max(t,0),pay:how,disc:0,items:cart.map(i=>({...i,sum:val(i)}))};
- const b=get('k2bony',{}),g=get('k2gift',{});cart.forEach(i=>{if(i.pts){const p=get('k2pts',{});p[i.who]-=i.pts;put('k2pts',p)}if(i.v)delete b[i.v];if(i.top)g[i.top]=r2((g[i.top]||0)+i.price);if(i.gc)g[i.gc]=r2(g[i.gc]+i.price)});
+ const b=get('k2bony',{}),g=get('k2gift',{});cart.forEach(i=>{if(i.pts){const p=get('k2pts',{});p[i.who]-=i.pts;put('k2pts',p)}if(i.v)delete b[i.v];if(i.top)g[i.top]=r2((g[i.top]||0)+i.price);});paid.forEach(x=>{if(x.gc)g[x.gc]=r2(g[x.gc]-x.a)});
  if(t<0){r.code='K'+no;r.total=-t;r.pay=`BON KAUCYJNY ${zl(-t)} PLN\nPokaż kod przy następnych zakupach`;b[r.code]=-t}
  put('k2bony',b);put('k2gift',g);put('k2rec',[...get('k2rec',[]),r].slice(-200));
  if(client){const p=get('k2pts',{});p[client]=(p[client]||0)+Math.floor(Math.max(t,0)/10);put('k2pts',p)}
- chime(523,659,784,1047);cart=[];client=null;sel=-1;back();render();say(how.replace('\n',' · '));
- if(voucher&&t<0)prSend(r);else box(`<h3>${esc(how).replace('\n','<br>')}</h3><p>Czy drukować paragon?</p>`,[['Drukuj',()=>{prSend(r);close()}]])}
-function returns(no){const all=get('k2rec',[]),r=all.find(x=>x.no===no);if(!r)return say('Nie ma takiego paragonu');
+ chime(523,659,784,1047);cart=[];client=null;sel=-1;back();render();say('Paragon nr '+no);
+ const auto=voucher&&t<0;if(auto)prSend(r);
+ box(`<h3>Paragon nr ${no}</h3><p>${esc(how).replace(/\n/g,'<br>')}</p>${auto?'':'<p>Czy drukować paragon?</p>'}`,auto?[]:[['Drukuj',()=>{prSend(r);close()}]])}
+function returns(no){no=no.replace(/^P/,'');const all=get('k2rec',[]),r=all.find(x=>x.no===no);if(!r)return say('Nie ma takiego paragonu');
  box(`<h3>Zwrot: paragon ${esc(no)}</h3>`,r.items.map(i=>[`${i.name} ${zl(i.sum)}${i.back?' (zwrócone)':''}`,()=>{if(i.back||i.sum<=0||i.top)return;box('<h3>Powód zwrotu</h3>',['Przeterminowany','Zepsuty','Niezgodny z opisem'].map(why=>[why,()=>{i.back=why;put('k2rec',all);prSend({...r,id:Date.now(),ret:'GOTÓWKĄ',items:[i],total:i.sum,pay:why});close();say('Oddaj '+zl(i.sum)+' zł')}]))}]))}
 let printer,seen=0;const q=()=>get('k2q',[]);
 function prSend(r){put('k2q',[...q(),r].slice(-20));if(printer?.open&&Date.now()-seen<10000)printer.send({t:'print',r});else say('Paragon wydrukuje się po połączeniu drukarki')}
