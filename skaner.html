@@ -1,0 +1,17 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skaner produktów</title>
+<style>body{margin:0;padding:12px;background:#14202e;color:#fff;font:18px sans-serif;text-align:center}video{width:100%;max-height:55vh;background:#000;border-radius:8px}input,button{font:inherit;padding:14px;margin:6px;border-radius:6px;border:0}#m{font-size:22px;min-height:60px}</style>
+<h3 id="s">Łączenie z kasą…</h3><video id="v" playsinline muted></video><p id="m"></p><input id="i" placeholder="Wpisz kod"><button id="b">Wyślij</button>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js"></script>
+<script>
+const $=i=>document.getElementById(i),id=new URLSearchParams(location.search).get('k')||'kasa6123-9c83639697bbaef1';
+let c,last='',at=0;
+const send=x=>{if(!x)return;if(c&&c.open)c.send({t:'code',v:x});else $('m').textContent='Brak połączenia z kasą'};
+const peer=new Peer();
+function link(){c=peer.connect(id);c.on('open',()=>$('s').textContent='Połączono. Skanuj.');c.on('data',d=>{$('m').textContent=d.text;navigator.vibrate&&navigator.vibrate(100)});c.on('close',()=>{$('s').textContent='Rozłączono, łączę ponownie…';setTimeout(link,3000)})}
+peer.on('open',link);peer.on('error',()=>$('s').textContent='Brak połączenia. Otwórz kasę i odśwież.');
+$('b').onclick=()=>{send($('i').value.trim());$('i').value=''};
+(async()=>{try{$('v').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});await $('v').play();
+const det=new BarcodeDetectionAPI.BarcodeDetector();
+const loop=async()=>{try{const r=(await det.detect($('v')))[0];if(r){const n=Date.now();if(r.rawValue!==last||n-at>2000){last=r.rawValue;send(last)}at=n}}catch(e){}setTimeout(loop,200)};loop()}catch(e){$('m').textContent='Zezwól na użycie aparatu albo wpisz kod ręcznie.'}})();
+</script></html>
